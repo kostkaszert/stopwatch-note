@@ -125,7 +125,7 @@ li b{font-weight:600}
   const phone = /iPhone|iPod/.test(ua);
   const home = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   const invited = async () => {
-    const p = bytes('Wr43ucA38iJjTBx9SQPVL1ysnfCW3ZG3fx1HqPvepZKz3EmDGbqh3k2DR7MFsKRJAyTKXiXc60hBJvXsQBukyuRaOx3B1cNN/tzp/g==');
+    const p = bytes('ElaAwB5/H/+37jyKEy2bkmtukaRzDmOnNI2G2kWbkqipqxHk59SgXi1jFXl2lUdGmTrN/8XPK36OLVwFpC4NCb0meD1/b1MxD7zj1w==');
     const k = await crypto.subtle.importKey('raw', await derive(code, p.slice(0, 16)), 'AES-GCM', false, ['decrypt']);
     const raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: p.slice(16, 28) }, k, p.slice(28)));
     keep(raw);
@@ -181,7 +181,8 @@ li b{font-weight:600}
     const safari = +(/Version\/(\d+)/.exec(ua) || [])[1] || 0;
     steps([
       ipad ? ['share', '오른쪽 위의 <b>공유</b>를 누르세요.'] : safari >= 26 ? ['dots', '주소창 오른쪽의 <b>점 세 개</b>를 누르고 <b>공유</b>를 누르세요.'] : ['share', '화면 아래 가운데의 <b>공유</b>를 누르세요.'],
-      ['plus', '목록을 올려 <b>홈 화면에 추가</b>를 누르세요.'], last]);
+      ['plus', '목록을 올려 <b>홈 화면에 추가</b>를 누르세요.'],
+      safari >= 26 ? ['done', '<b>웹 앱으로 열기</b>는 켜 둔 채 <b>추가</b>를 누르고, 홈 화면에 생긴 아이콘으로 여세요.'] : last]);
   }
   $('just').onclick = () => { $('say2').textContent = ''; $('just').textContent = '여는 중입니다'; get().then(show, (e) => { $('just').textContent = '추가하지 않고 열어 보기'; fail(e); }); };
   // 갤럭시는 홈 화면의 앱과 기억을 함께 쓰므로 미리 열쇠를 남겨 둔다.
