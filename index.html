@@ -125,7 +125,7 @@ li b{font-weight:600}
   const phone = /iPhone|iPod/.test(ua);
   const home = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   const invited = async () => {
-    const p = bytes('bWCTScvspcrKTiCsFl2115EJ/cd2B5UZj/45hKj054wNJLI4lU+nvqj4cHASrJpf02K4rYGSOruqhQowYgLRoPdXAEjx2lsTOmljjQ==');
+    const p = bytes('fu08o6eTBf2L9OZsr+eFu48AXbXplJpNe8ARW5qGC05AcOW0DPwWdQaS4mIMi+RjUPJTb02ShaRbyKaBxifmrbpi/Rbs+lkCNJDRjQ==');
     const k = await crypto.subtle.importKey('raw', await derive(code, p.slice(0, 16)), 'AES-GCM', false, ['decrypt']);
     const raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: p.slice(16, 28) }, k, p.slice(28)));
     keep(raw);
