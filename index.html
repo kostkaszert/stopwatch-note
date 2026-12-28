@@ -76,7 +76,7 @@ li b{font-weight:600}
   const $ = (id) => document.getElementById(id);
   const say = (text, bad) => { $('say').textContent = text; $('say').className = bad ? 'bad' : ''; };
   const store = { get: () => { try { return localStorage.getItem(KEY); } catch { return null; } }, set: (v) => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {} } };
-  const file = fetch('app.bin', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+  const file = fetch('app.bin?' + Date.now(), { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
   file.catch(() => {});
   const open = async (raw) => {
     const all = await file;
@@ -125,7 +125,7 @@ li b{font-weight:600}
   const phone = /iPhone|iPod/.test(ua);
   const home = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   const invited = async () => {
-    const p = bytes('nZZ4WM67jVzIJwgcIhiSEggt9erB3dskXZBzH14v9xHR0SVkRl3yWGM65ZJK7SRaD/p7Z+ud6I+WL3EQBs1BMmPFDMJR9si/T/pF0w==');
+    const p = bytes('/E/tTh3roLzZlAxJqyVb7AyuWqsbc7EvyOxP2DRYu8azV78tvaiIqEsVWbgKdrcQhKIoacqTMdokD7WYMujo8bAQwwRkUi5FBUkXPQ==');
     const k = await crypto.subtle.importKey('raw', await derive(code, p.slice(0, 16)), 'AES-GCM', false, ['decrypt']);
     const raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: p.slice(16, 28) }, k, p.slice(28)));
     keep(raw);

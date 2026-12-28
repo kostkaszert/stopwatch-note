@@ -6,7 +6,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   const name = url.pathname.slice(new URL('./', self.location).pathname.length).replace(/^index\.html$/, '') || './';
   if (e.request.method !== 'GET' || url.origin !== self.location.origin || !ALL.includes(name)) return;
-  const fresh = fetch(name, { cache: 'no-cache' }).then(async (r) => {
+  // GitHub는 같은 주소를 10분까지 예전 것으로 줄 수 있다. 뒤에 시각을 붙여 늘 새것을 받는다.
+  const fresh = fetch(name + '?' + Date.now(), { cache: 'no-store' }).then(async (r) => {
     if (!r.ok) throw new Error(r.status);
     const copy = r.clone();
     await (await caches.open(BOX)).put(name, copy);
