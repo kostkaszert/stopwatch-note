@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>스탑워치 노트</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-title" content="스탑워치 노트">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#111;--sub:#5E5E5C;--panel:#F1F1F0;--red:#C62828}
+@media(prefers-color-scheme:dark){:root{--bg:#111213;--ink:#F3F3F1;--sub:#A6A7A6;--panel:#1E2022;--red:#FF8A80}}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:flex;justify-content:center;padding:22vh 24px 24px;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,system-ui,sans-serif;letter-spacing:-.2px}
+form{width:100%;max-width:340px}
+[hidden]{display:none}
+h1{font-size:28px;line-height:1.3;margin-bottom:6px}
+p{color:var(--sub);word-break:keep-all}
+input,button{display:block;width:100%;height:52px;border:0;border-radius:26px;font:inherit}
+input{margin-top:22px;padding:0 20px;background:var(--panel);color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums;outline:0}
+button{margin-top:10px;background:var(--ink);color:var(--bg);font-weight:600}
+button:disabled{opacity:.5}
+#say{min-height:26px;margin-top:14px;text-align:center}
+#say.bad{color:var(--red)}
+</style>
+</head>
+<body>
+<form id="form" hidden>
+<h1>스탑워치 노트</h1>
+<p>비밀번호를 넣으면 열립니다. 이 기기에서는 한 번만 넣으면 됩니다.</p>
+<input id="word" type="text" inputmode="numeric" autocomplete="off" aria-label="비밀번호" placeholder="숫자 12자리">
+<button id="go">열기</button>
+<p id="say" role="status"></p>
+</form>
+<script>
+(() => {
+  const KEY = 'stopwatch-note/key';
+  const $ = (id) => document.getElementById(id);
+  const say = (text, bad) => { $('say').textContent = text; $('say').className = bad ? 'bad' : ''; };
+  const store = { get: () => { try { return localStorage.getItem(KEY); } catch { return null; } }, set: (v) => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {} } };
+  const file = fetch('app.bin', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+  file.catch(() => {});
+  const open = async (raw) => {
+    const all = await file;
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const zip = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(16, 28) }, key, all.slice(28));
+    return new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  };
+  const show = (html) => { document.open(); document.write(html); document.close(); };
+  const why = (e) => e && e.name === 'OperationError' ? '비밀번호가 맞지 않습니다.' : e instanceof TypeError || /^\d+$/.test(e && e.message) ? '앱을 받지 못했습니다. 인터넷을 확인하고 다시 열어 주십시오.' : '이 기기에서는 열 수 없습니다. (' + (e && (e.name + ': ' + e.message)) + ')';
+  $('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const word = $('word').value.replace(/\D/g, '');
+    if (!word) return say('비밀번호를 넣어 주십시오.', true);
+    $('go').disabled = true;
+    say('여는 중입니다.');
+    try {
+      const salt = (await file).slice(0, 16);
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(word), 'PBKDF2', false, ['deriveBits']);
+      const raw = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, base, 256));
+      const html = await open(raw);
+      store.set(btoa(String.fromCharCode(...raw)));
+      show(html);
+    } catch (e) {
+      say(why(e), true);
+      $('go').disabled = false;
+    }
+  };
+  const ask = (e) => { $('form').hidden = false; if (e) say(why(e), true); };
+  const kept = store.get();
+  if (!kept) return ask();
+  open(Uint8Array.from(atob(kept), (c) => c.charCodeAt(0))).then(show, (e) => {
+    // 비밀번호가 바뀌었을 때만 남겨 둔 열쇠를 버린다. 인터넷이 끊긴 때에는 그대로 둔다.
+    if (e && e.name === 'OperationError') { store.set(null); ask(); } else ask(e);
+  });
+})();
+</script>
+</body>
+</html>
